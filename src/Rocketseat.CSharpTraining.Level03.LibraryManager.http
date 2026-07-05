@@ -1,0 +1,6 @@
+@Rocketseat.CSharpTraining.Level03.LibraryManager_HostAddress = http://localhost:5281
+
+GET {{Rocketseat.CSharpTraining.Level03.LibraryManager_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
