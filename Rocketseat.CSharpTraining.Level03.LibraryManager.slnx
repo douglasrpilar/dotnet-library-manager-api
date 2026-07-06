@@ -1,6 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Rocketseat.CSharpTraining.Level03.LibraryManager.csproj" />
-  </Folder>
-  <Project Path="../Rocketseat.CSharpTraining.Common/Rocketseat.CSharpTraining.Common.csproj" />
-</Solution>
