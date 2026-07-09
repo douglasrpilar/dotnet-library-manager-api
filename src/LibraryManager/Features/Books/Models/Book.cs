@@ -28,7 +28,9 @@ public class Book
     [Range(0, int.MaxValue)]
     public required int Stock { get; set; }
 
-    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset CreatedAt { get; private set; } = DateTimeOffset.UtcNow;
 
-    public DateTimeOffset UpdatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; private set; } = DateTimeOffset.UtcNow;
+
+    public void MarkAsUpdated() => UpdatedAt = DateTimeOffset.UtcNow;
 }

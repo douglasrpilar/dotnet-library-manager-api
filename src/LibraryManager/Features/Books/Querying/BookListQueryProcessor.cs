@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using LibraryManager.Common.Criteria;
 using LibraryManager.Common.Sorting;
 using LibraryManager.Features.Books.Criteria;
 using LibraryManager.Features.Books.Models;
@@ -8,17 +9,27 @@ using LibraryManager.Features.Books.Sorting;
 
 namespace LibraryManager.Features.Books.Querying;
 
-public class BookQueryProcessor
+public class BookListQueryProcessor
 {
-    public IEnumerable<Book> Apply(
+    public BookListQueryResult Process(
         IEnumerable<Book> books,
-        BookFilterCriteria filter,
-        BookSortCriteria sort)
+        BookListCriteria criteria)
     {
-        books = ApplyFilterCriteria(books, filter);
-        books = ApplySortCriteria(books, sort);
+        if (criteria.Filter is not null)
+        {
+            books = ApplyFilterCriteria(books, criteria.Filter);
+        }
 
-        return books;
+        int totalItems = books.Count();
+
+        books = ApplySortCriteria(books, criteria.Sort);
+
+        if (criteria.Pagination is not null)
+        {
+            books = ApplyPaginationCriteria(books, criteria.Pagination);
+        }
+
+        return new BookListQueryResult(books.ToList(), totalItems);
     }
 
     private static IEnumerable<Book> ApplyFilterCriteria(IEnumerable<Book> books, BookFilterCriteria filter)
@@ -96,6 +107,15 @@ public class BookQueryProcessor
             BookSortField.UpdatedAt => OrderByDirection(books, sort.Direction, book => book.UpdatedAt),
             _ => books
         };
+    }
+
+    private static IEnumerable<Book> ApplyPaginationCriteria(IEnumerable<Book> books, PaginationCriteria pagination)
+    {
+        int offset = (pagination.Page - 1) * pagination.PageSize;
+
+        return books
+            .Skip(offset)
+            .Take(pagination.PageSize);
     }
 
     private static IOrderedEnumerable<Book> OrderByDirection<TKey>(

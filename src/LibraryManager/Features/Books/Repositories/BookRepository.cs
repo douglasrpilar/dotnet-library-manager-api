@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LibraryManager.Features.Books.Criteria;
 using LibraryManager.Features.Books.Models;
-using LibraryManager.Features.Books.Querying;
 using LibraryManager.Features.Books.Seeders;
 
 namespace LibraryManager.Features.Books.Repositories;
@@ -16,7 +14,7 @@ public class BookRepository
 
     public IEnumerable<Book> Query() => _books.AsEnumerable();
 
-    public Book? GetById(Guid id) => FindOne(b => b.Id == id);
+    public Book? GetById(Guid id) => FindOne(book => book.Id == id);
 
     private int FindIndex(Predicate<Book> predicate) => _books.FindIndex(predicate);
 

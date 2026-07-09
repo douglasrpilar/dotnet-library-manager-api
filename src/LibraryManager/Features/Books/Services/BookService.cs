@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using LibraryManager.Common.Criteria;
 using LibraryManager.Features.Books.Criteria;
 using LibraryManager.Features.Books.Dtos.Requests;
 using LibraryManager.Features.Books.Models;
@@ -13,49 +14,58 @@ public class BookService
 {
     private readonly BookRepository _bookRepository;
 
-    private readonly BookQueryProcessor _bookQueryProcessor;
+    private readonly BookListQueryProcessor _bookListQueryProcessor;
 
-    public BookService(BookRepository bookRepository, BookQueryProcessor bookQueryProcessor)
+    public BookService(BookRepository bookRepository, BookListQueryProcessor bookListQueryProcessor)
     {
         _bookRepository = bookRepository;
-        _bookQueryProcessor = bookQueryProcessor;
+        _bookListQueryProcessor = bookListQueryProcessor;
     }
 
-    public List<Book> List(BookListQuery query)
+    public BookListQueryResult List(BookListQuery query)
     {
         var criteria = ToCriteria(query);
         var books = _bookRepository.Query();
 
-        return _bookQueryProcessor
-            .Apply(books, criteria.Filter, criteria.Sort)
-            .ToList();
+        return _bookListQueryProcessor.Process(books, criteria);
     }
 
     public Book? GetById(Guid id) => _bookRepository.GetById(id);
 
     private static BookListCriteria ToCriteria(BookListQuery query)
     {
+        var bookFilterCriteriaInput = new BookFilterCriteriaInput
+        {
+            Genres = query.Genres,
+            Author = query.Author,
+            Title = query.Title,
+            MinPrice = query.MinPrice,
+            MaxPrice = query.MaxPrice,
+            MinStock = query.MinStock,
+            MaxStock = query.MaxStock,
+            CreatedAfter = query.CreatedAfter,
+            CreatedBefore = query.CreatedBefore,
+            UpdatedAfter = query.UpdatedAfter,
+            UpdatedBefore = query.UpdatedBefore
+        };
+
+        BookFilterCriteria? bookFilterCriteria = bookFilterCriteriaInput.HasAnyFilter()
+            ? BookFilterCriteria.Create(bookFilterCriteriaInput)
+            : null;
+
+        var paginationCriteria = PaginationCriteria.Create(query.Page, query.PageSize);
+
+        var sortCriteria = new BookSortCriteria
+        {
+            Field = query.SortField,
+            Direction = query.SortDirection
+        };
+
         return new BookListCriteria
         {
-            Filter = new BookFilterCriteria
-            {
-                Genres = query.Filter.Genres,
-                Author = query.Filter.Author,
-                Title = query.Filter.Title,
-                MinPrice = query.Filter.MinPrice,
-                MaxPrice = query.Filter.MaxPrice,
-                MinStock = query.Filter.MinStock,
-                MaxStock = query.Filter.MaxStock,
-                CreatedAfter = query.Filter.CreatedAfter,
-                CreatedBefore = query.Filter.CreatedBefore,
-                UpdatedAfter = query.Filter.UpdatedAfter,
-                UpdatedBefore = query.Filter.UpdatedBefore
-            },
-            Sort = new BookSortCriteria
-            {
-                Field = query.Sort.Field,
-                Direction = query.Sort.Direction
-            }
+            Filter = bookFilterCriteria,
+            Sort = sortCriteria,
+            Pagination = paginationCriteria
         };
     }
 }

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using LibraryManager.Features.Books.Querying;
 using LibraryManager.Features.Books.Repositories;
 using LibraryManager.Features.Books.Services;
+using LibraryManager.Common.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,7 +21,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddRouting(option => option.LowercaseUrls = true);
 builder.Services.AddSingleton<BookRepository>();
 builder.Services.AddScoped<BookService>();
-builder.Services.AddScoped<BookQueryProcessor>();
+builder.Services.AddScoped<BookListQueryProcessor>();
 
 var app = builder.Build();
 
@@ -30,6 +31,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseHttpsRedirection();
 app.MapControllers();
 app.Run();
