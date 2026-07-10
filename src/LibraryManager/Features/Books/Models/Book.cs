@@ -1,36 +1,107 @@
 using System;
-using System.ComponentModel.DataAnnotations;
+using LibraryManager.Common.Normalization;
+using LibraryManager.Common.Validation;
+using LibraryManager.Features.Books.Constants;
 
 namespace LibraryManager.Features.Books.Models;
 
 public class Book
 {
-    [Required]
-    public required Guid Id { get; set; }
-
-    [Required]
-    [StringLength(120, MinimumLength = 2)]
+    public Guid Id { get; private set; } = Guid.NewGuid();
     public required string Title { get; set; }
-
-    [Required]
-    [StringLength(120, MinimumLength = 2)]
     public required string Author { get; set; }
-
-    [Required]
-    [EnumDataType(typeof(BookGenre))]
     public required BookGenre Genre { get; set; }
-
-    [Required]
-    [Range(typeof(decimal), "0", "79228162514264337593543950335")]
     public required decimal Price { get; set; }
-
-    [Required]
-    [Range(0, int.MaxValue)]
     public required int Stock { get; set; }
-
     public DateTimeOffset CreatedAt { get; private set; } = DateTimeOffset.UtcNow;
-
     public DateTimeOffset UpdatedAt { get; private set; } = DateTimeOffset.UtcNow;
 
-    public void MarkAsUpdated() => UpdatedAt = DateTimeOffset.UtcNow;
+    private Book()
+    {
+    }
+
+    public static Book Create(BookCreateInput input)
+    {
+        EnsureValidInput(input);
+
+        return new Book
+        {
+            Title = InputNormalizer.Normalize(input.Title)!,
+            Author = InputNormalizer.Normalize(input.Author)!,
+            Genre = input.Genre,
+            Price = input.Price,
+            Stock = input.Stock
+        };
+    }
+
+    public void Update(BookUpdateInput input)
+    {
+        EnsureValidInput(input);
+
+        Title = InputNormalizer.Normalize(input.Title)!;
+        Author = InputNormalizer.Normalize(input.Author)!;
+        Genre = input.Genre;
+        Price = input.Price;
+        Stock = input.Stock;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void ApplyPatch(BookPatchInput input)
+    {
+        if (input.Title is string title)
+        {
+            EnsureValidTextField(title, nameof(input.Title));
+            Title = InputNormalizer.Normalize(title)!;
+        }
+
+        if (input.Author is string author)
+        {
+            EnsureValidTextField(author, nameof(input.Author));
+            Author = InputNormalizer.Normalize(author)!;
+        }
+
+        if (input.Genre is BookGenre genre)
+        {
+            Genre = genre;
+        }
+
+        if (input.Price is decimal price)
+        {
+            InputGuard.EnsureNonNegative(price, nameof(input.Price));
+            Price = price;
+        }
+
+        if (input.Stock is int stock)
+        {
+            InputGuard.EnsureNonNegative(stock, nameof(input.Stock));
+            Stock = stock;
+        }
+
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    private static void EnsureValidInput(BookCreateInput input)
+    {
+        EnsureValidTextField(input.Title, nameof(input.Title));
+        EnsureValidTextField(input.Author, nameof(input.Author));
+        InputGuard.EnsureNonNegative(input.Price, nameof(input.Price));
+        InputGuard.EnsureNonNegative(input.Stock, nameof(input.Stock));
+    }
+
+    private static void EnsureValidInput(BookUpdateInput input)
+    {
+        EnsureValidTextField(input.Title, nameof(input.Title));
+        EnsureValidTextField(input.Author, nameof(input.Author));
+        InputGuard.EnsureNonNegative(input.Price, nameof(input.Price));
+        InputGuard.EnsureNonNegative(input.Stock, nameof(input.Stock));
+    }
+
+    private static void EnsureValidTextField(string value, string paramName)
+    {
+        InputGuard.EnsureWithinRange(
+            value,
+            BookValidationRules.TextMinLength,
+            BookValidationRules.TextMaxLength,
+            paramName);
+    }
 }

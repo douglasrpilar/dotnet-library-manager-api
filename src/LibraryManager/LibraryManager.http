@@ -1,6 +1,58 @@
 @LibraryManager_HostAddress = http://localhost:5281
+@BookId = 00000000-0000-0000-0000-000000000000
 
-GET {{LibraryManager_HostAddress}}/weatherforecast/
+### List books
+GET {{LibraryManager_HostAddress}}/api/books
 Accept: application/json
 
-###
+### List books with filters, sorting, and pagination
+GET {{LibraryManager_HostAddress}}/api/books?title=clean&genres=Fiction&genres=Technology&minPrice=50&maxPrice=200&sortField=Price&sortDirection=Asc&page=1&pageSize=5
+Accept: application/json
+
+### Get book by ID
+GET {{LibraryManager_HostAddress}}/api/books/{{BookId}}
+Accept: application/json
+
+### Create book
+POST {{LibraryManager_HostAddress}}/api/books
+Accept: application/json
+Content-Type: application/json
+
+{
+  "title": "Clean Architecture",
+  "author": "Robert C. Martin",
+  "genre": "Technology",
+  "price": 120.50,
+  "stock": 15
+}
+
+### Replace book
+PUT {{LibraryManager_HostAddress}}/api/books/{{BookId}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "title": "Clean Architecture",
+  "author": "Robert C. Martin",
+  "genre": "Technology",
+  "price": 130.00,
+  "stock": 10
+}
+
+### Partially update book
+PATCH {{LibraryManager_HostAddress}}/api/books/{{BookId}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "price": 99.90,
+  "stock": 20
+}
+
+### Delete book
+DELETE {{LibraryManager_HostAddress}}/api/books/{{BookId}}
+Accept: application/json
+
+### Invalid range example
+GET {{LibraryManager_HostAddress}}/api/books?minPrice=200&maxPrice=50
+Accept: application/json

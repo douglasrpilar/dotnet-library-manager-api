@@ -9,7 +9,6 @@ using LibraryManager.Common.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Registra o suporte a controllers na aplicação.
 builder.Services
     .AddControllers()
     .AddJsonOptions(options =>

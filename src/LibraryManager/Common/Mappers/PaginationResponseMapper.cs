@@ -22,7 +22,7 @@ public static class PaginationResponseMapper
 
     public static PaginationLinks ToLinks(string basePath, int page, int pageSize, int totalItems)
     {
-        var totalPages = (int)Math.Ceiling((double)totalItems / pageSize);
+        int totalPages = CalculateTotalPages(totalItems, pageSize);
 
         return new PaginationLinks
         {
@@ -32,5 +32,12 @@ public static class PaginationResponseMapper
             Next = page < totalPages ? $"{basePath}?page={page + 1}&pageSize={pageSize}" : null,
             Prev = page > 1 ? $"{basePath}?page={page - 1}&pageSize={pageSize}" : null
         };
+    }
+
+    private static int CalculateTotalPages(int totalItems, int pageSize)
+    {
+        return totalItems == 0
+            ? 1
+            : ((totalItems - 1) / pageSize) + 1;
     }
 }

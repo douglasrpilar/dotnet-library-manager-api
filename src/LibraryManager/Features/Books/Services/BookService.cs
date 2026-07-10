@@ -1,9 +1,6 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using LibraryManager.Common.Criteria;
+using LibraryManager.Common.Exceptions;
 using LibraryManager.Features.Books.Criteria;
-using LibraryManager.Features.Books.Dtos.Requests;
 using LibraryManager.Features.Books.Models;
 using LibraryManager.Features.Books.Querying;
 using LibraryManager.Features.Books.Repositories;
@@ -22,9 +19,8 @@ public class BookService
         _bookListQueryProcessor = bookListQueryProcessor;
     }
 
-    public BookListQueryResult List(BookListQuery query)
+    public BookListQueryResult List(BookListCriteria criteria)
     {
-        var criteria = ToCriteria(query);
         var books = _bookRepository.Query();
 
         return _bookListQueryProcessor.Process(books, criteria);
@@ -32,40 +28,71 @@ public class BookService
 
     public Book? GetById(Guid id) => _bookRepository.GetById(id);
 
-    private static BookListCriteria ToCriteria(BookListQuery query)
+    public Book Create(BookCreateInput input)
     {
-        var bookFilterCriteriaInput = new BookFilterCriteriaInput
+        EnsureBookIsUnique(input.Title, input.Author);
+
+        Book book = Book.Create(input);
+        _bookRepository.Add(book);
+
+        return book;
+    }
+
+    public Book? UpdateById(Guid id, BookUpdateInput input)
+    {
+        var book = _bookRepository.GetById(id);
+
+        if (book is null)
         {
-            Genres = query.Genres,
-            Author = query.Author,
-            Title = query.Title,
-            MinPrice = query.MinPrice,
-            MaxPrice = query.MaxPrice,
-            MinStock = query.MinStock,
-            MaxStock = query.MaxStock,
-            CreatedAfter = query.CreatedAfter,
-            CreatedBefore = query.CreatedBefore,
-            UpdatedAfter = query.UpdatedAfter,
-            UpdatedBefore = query.UpdatedBefore
-        };
+            return null;
+        }
 
-        BookFilterCriteria? bookFilterCriteria = bookFilterCriteriaInput.HasAnyFilter()
-            ? BookFilterCriteria.Create(bookFilterCriteriaInput)
-            : null;
+        EnsureBookIsUnique(input.Title, input.Author, id);
 
-        var paginationCriteria = PaginationCriteria.Create(query.Page, query.PageSize);
+        book.Update(input);
 
-        var sortCriteria = new BookSortCriteria
+        return book;
+    }
+
+    public Book? PatchById(Guid id, BookPatchInput input)
+    {
+        var book = _bookRepository.GetById(id);
+
+        if (book is null)
         {
-            Field = query.SortField,
-            Direction = query.SortDirection
-        };
+            return null;
+        }
 
-        return new BookListCriteria
+        string title = input.Title ?? book.Title;
+        string author = input.Author ?? book.Author;
+
+        EnsureBookIsUnique(title, author, id);
+
+        book.ApplyPatch(input);
+
+        return book;
+    }
+
+    public bool DeleteById(Guid id)
+    {
+        var book = _bookRepository.GetById(id);
+
+        if (book is null)
         {
-            Filter = bookFilterCriteria,
-            Sort = sortCriteria,
-            Pagination = paginationCriteria
-        };
+            return false;
+        }
+
+        _bookRepository.Delete(book);
+
+        return true;
+    }
+
+    private void EnsureBookIsUnique(string title, string author, Guid? id = null)
+    {
+        if (_bookRepository.ExistsByTitleAndAuthor(title, author, id))
+        {
+            throw new ResourceConflictException(
+                $"A book with title '{title}' and author '{author}' already exists.");
+        }
     }
 }

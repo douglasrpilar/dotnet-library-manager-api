@@ -10,17 +10,17 @@ public class BookRepository
 {
     private readonly List<Book> _books = BookSeeder.Generate(500);
 
-    public List<Book> GetAll() => _books;
-
     public IEnumerable<Book> Query() => _books.AsEnumerable();
 
-    public Book? GetById(Guid id) => FindOne(book => book.Id == id);
+    public Book? GetById(Guid id) => _books.FirstOrDefault(book => book.Id == id);
 
-    private int FindIndex(Predicate<Book> predicate) => _books.FindIndex(predicate);
+    public void Add(Book book) => _books.Add(book);
 
-    private Book? FindOne(Func<Book, bool> predicate) => _books.FirstOrDefault(predicate);
+    public bool Delete(Book book) => _books.Remove(book);
 
-    private List<Book> FindMany(Func<Book, bool> predicate) => _books.Where(predicate).ToList();
-
-
+    public bool ExistsByTitleAndAuthor(string title, string author, Guid? id = null) =>
+        _books.Any(book =>
+            book.Title == title &&
+            book.Author == author &&
+            (id is null || book.Id != id));
 }

@@ -14,12 +14,40 @@ public static class InputGuard
         }
     }
 
-    public static void EnsureNonNegative<T>(T? value, string paramName)
+    public static void EnsureNonNegative<T>(T value, string paramName)
         where T : struct, INumber<T>
     {
         if (value < T.Zero)
         {
             throw new InvalidInputException($"{paramName} cannot be negative.");
+        }
+    }
+
+    public static void EnsureNonNegative<T>(T? value, string paramName)
+       where T : struct, INumber<T>
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        EnsureNonNegative(value.Value, paramName);
+    }
+
+    public static void EnsureWithinRange<T>(T value, T minValue, T maxValue, string paramName)
+        where T : struct, INumber<T>
+    {
+        if (value < minValue || value > maxValue)
+        {
+            throw new InvalidInputException($"{paramName} must be between {minValue} and {maxValue}.");
+        }
+    }
+
+    public static void EnsureWithinRange(string value, int minLength, int maxLength, string paramName)
+    {
+        if (value.Length < minLength || value.Length > maxLength)
+        {
+            throw new InvalidInputException($"{paramName} length must be between {minLength} and {maxLength} characters.");
         }
     }
 

@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel.DataAnnotations;
 using LibraryManager.Common.Constants;
 using LibraryManager.Common.Sorting;
+using LibraryManager.Features.Books.Constants;
 using LibraryManager.Features.Books.Models;
 using LibraryManager.Features.Books.Sorting;
 using Microsoft.AspNetCore.Mvc;
@@ -12,12 +13,12 @@ public sealed record class BookListQuery
 {
     // Filters.
     [FromQuery(Name = "title")]
-    [StringLength(120)]
+    [StringLength(BookValidationRules.TextMaxLength)]
     [DisplayFormat(ConvertEmptyStringToNull = false)]
     public string? Title { get; init; }
 
     [FromQuery(Name = "author")]
-    [StringLength(120)]
+    [StringLength(BookValidationRules.TextMaxLength)]
     [DisplayFormat(ConvertEmptyStringToNull = false)]
     public string? Author { get; init; }
 
@@ -25,11 +26,11 @@ public sealed record class BookListQuery
     public BookGenre[]? Genres { get; init; }
 
     [FromQuery(Name = "minPrice")]
-    [Range(typeof(decimal), "0", "79228162514264337593543950335")]
+    [Range(typeof(decimal), "0", BookValidationRules.MaxDecimalValue)]
     public decimal? MinPrice { get; init; }
 
     [FromQuery(Name = "maxPrice")]
-    [Range(typeof(decimal), "0", "79228162514264337593543950335")]
+    [Range(typeof(decimal), "0", BookValidationRules.MaxDecimalValue)]
     public decimal? MaxPrice { get; init; }
 
     [FromQuery(Name = "minStock")]
