@@ -4,7 +4,7 @@ REST API for managing and querying books, built with ASP.NET Core as part of the
 
 ## About
 
-The project exposes a CRUD API for books using an in-memory repository seeded with Bogus data at application startup. The list endpoint supports filtering, sorting, and pagination through query parameters.
+The project exposes a CRUD API for books using an in-memory repository seeded with Bogus data at application startup. The list endpoint supports filtering, sorting, and pagination through query parameters, and pagination links preserve the active filters and sorting options.
 
 ## Technologies
 
@@ -40,6 +40,7 @@ src/LibraryManager/
       Seeders/
       Services/
       Sorting/
+      Validation/
 ```
 
 ## Getting Started
@@ -89,16 +90,16 @@ http://localhost:5281/swagger
 | `genres` | Filters by one or more book genres. Repeat the parameter for multiple genres. | - |
 | `minPrice` / `maxPrice` | Filters by price range. | - |
 | `minStock` / `maxStock` | Filters by stock range. | - |
-| `createdAfter` / `createdBefore` | Filters by creation date range. | - |
-| `updatedAfter` / `updatedBefore` | Filters by update date range. | - |
+| `createdAfter` / `createdBefore` | Filters by creation date range. Use ISO 8601 date/time values. | - |
+| `updatedAfter` / `updatedBefore` | Filters by update date range. Use ISO 8601 date/time values. | - |
 | `sortField` | Sorts by `Title`, `Author`, `Genre`, `Price`, `Stock`, `CreatedAt`, or `UpdatedAt`. | `CreatedAt` |
 | `sortDirection` | Sorts by `Asc` or `Desc`. | `Desc` |
 | `page` | Page number. | `1` |
 | `pageSize` | Number of items per page. Accepted range: `1` to `100`. | `10` |
 
-## Book Fields
+## Request Bodies
 
-Create and full-update requests use the same required fields:
+`POST /api/books` and `PUT /api/books/{id}` use the same full book body:
 
 | Name | Type | Rules |
 | --- | --- | --- |
@@ -108,14 +109,18 @@ Create and full-update requests use the same required fields:
 | `price` | `decimal` | Required. Must be non-negative. |
 | `stock` | `integer` | Required. Must be non-negative. |
 
-Patch requests accept the same fields, but every field is optional.
+`PATCH /api/books/{id}` accepts a partial book body with the same fields, but every field is optional. Omitted or `null` fields are not changed.
 
 Valid book genres:
 
 ```text
-Biography, Business, Children, Education, Fantasy, Fiction, History, Horror,
-Mystery, NonFiction, Philosophy, Poetry, Religion, Romance, Science,
-ScienceFiction, SelfHelp, Technology, Thriller, YoungAdult
+Biography, Autobiography, Memoir, Business, Entrepreneurship, Economics,
+Finance, Children, MiddleGrade, PictureBook, YoungAdult, Education,
+Textbook, Reference, Fiction, Adventure, Classics, Fantasy,
+HistoricalFiction, Horror, LiteraryFiction, Mystery, Romance,
+ScienceFiction, Thriller, Dystopian, GraphicNovel, NonFiction, Essays,
+History, Philosophy, Poetry, Religion, Science, SelfHelp, Psychology,
+Sociology, Technology, Art, Cooking, Health, Music, Sports, Travel
 ```
 
 ## Request Examples
@@ -166,6 +171,12 @@ Combine filtering, sorting, and pagination:
 
 ```bash
 curl "http://localhost:5281/api/books?title=clean&sortField=Price&sortDirection=Desc&page=1&pageSize=5"
+```
+
+Filter by date range:
+
+```bash
+curl "http://localhost:5281/api/books?createdAfter=2026-01-01T00:00:00Z&createdBefore=2026-12-31T23:59:59Z"
 ```
 
 Get a book by ID:
@@ -233,7 +244,7 @@ The list endpoint returns a resource collection with pagination metadata and lin
         "title": "Example Book",
         "author": "Example Author",
         "genre": {
-          "id": 5,
+          "id": 1000,
           "name": "Fiction"
         },
         "price": 99.9,
@@ -245,17 +256,17 @@ The list endpoint returns a resource collection with pagination metadata and lin
   ],
   "meta": {
     "page": 1,
-    "pageSize": 10,
-    "totalItems": 500,
-    "totalPages": 50,
+    "pageSize": 5,
+    "totalItems": 12,
+    "totalPages": 3,
     "hasNextPage": true,
     "hasPreviousPage": false
   },
   "links": {
-    "self": "/api/books?page=1&pageSize=10",
-    "first": "/api/books?page=1&pageSize=10",
-    "last": "/api/books?page=50&pageSize=10",
-    "next": "/api/books?page=2&pageSize=10",
+    "self": "/api/books?title=clean&sortField=Price&sortDirection=Desc&page=1&pageSize=5",
+    "first": "/api/books?title=clean&sortField=Price&sortDirection=Desc&page=1&pageSize=5",
+    "last": "/api/books?title=clean&sortField=Price&sortDirection=Desc&page=3&pageSize=5",
+    "next": "/api/books?title=clean&sortField=Price&sortDirection=Desc&page=2&pageSize=5",
     "prev": null
   }
 }
@@ -271,7 +282,7 @@ Single-book endpoints return one resource object:
     "title": "Example Book",
     "author": "Example Author",
     "genre": {
-      "id": 5,
+      "id": 1000,
       "name": "Fiction"
     },
     "price": 99.9,
@@ -295,4 +306,5 @@ Single-book endpoints return one resource object:
 - Book IDs change every time the application restarts.
 - The repository uses a local list, with no database.
 - Filtering, sorting, and pagination logic is centralized in `BookListQueryProcessor`.
-- Pagination links currently preserve only `page` and `pageSize`.
+- Pagination links preserve active filters and sorting options, replacing only `page` and `pageSize`.
+- Empty list results report `totalPages` as `1`.

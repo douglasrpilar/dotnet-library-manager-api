@@ -2,10 +2,6 @@ using System;
 
 namespace LibraryManager.Common.Exceptions;
 
-public sealed class ResourceConflictException : Exception
+public sealed class ResourceConflictException(string message) : Exception(message)
 {
-    public ResourceConflictException(string message)
-        : base(message)
-    {
-    }
 }

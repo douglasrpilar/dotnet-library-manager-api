@@ -8,7 +8,7 @@ public static class BookListCriteriaMapper
 {
     public static BookListCriteria ToCriteria(BookListQuery query)
     {
-        var bookFilterCriteriaInput = new BookFilterCriteriaInput
+        var filterInput = new BookFilterCriteriaInput
         {
             Author = query.Author,
             Title = query.Title,
@@ -23,23 +23,15 @@ public static class BookListCriteriaMapper
             UpdatedBefore = query.UpdatedBefore
         };
 
-        BookFilterCriteria? bookFilterCriteria = bookFilterCriteriaInput.HasAnyFilter()
-            ? BookFilterCriteria.Create(bookFilterCriteriaInput)
+        var filter = filterInput.HasAnyFilter()
+            ? BookFilterCriteria.Create(filterInput)
             : null;
-
-        var paginationCriteria = PaginationCriteria.Create(query.Page, query.PageSize);
-
-        var sortCriteria = new BookSortCriteria
-        {
-            Field = query.SortField,
-            Direction = query.SortDirection
-        };
 
         return new BookListCriteria
         {
-            Filter = bookFilterCriteria,
-            Sort = sortCriteria,
-            Pagination = paginationCriteria
+            Filter = filter,
+            Sort = BookSortCriteria.Create(query.SortField, query.SortDirection),
+            Pagination = PaginationCriteria.Create(query.Page, query.PageSize)
         };
     }
 }

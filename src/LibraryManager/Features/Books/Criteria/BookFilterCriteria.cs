@@ -30,7 +30,7 @@ public sealed record class BookFilterCriteria
 
     public static BookFilterCriteria Create(BookFilterCriteriaInput input)
     {
-        EnsureValidInput(input);
+        EnsureValidBookFilterCriteriaInput(input);
 
         return new BookFilterCriteria
         {
@@ -48,14 +48,15 @@ public sealed record class BookFilterCriteria
         };
     }
 
-    private static void EnsureValidInput(BookFilterCriteriaInput input)
+    private static void EnsureValidBookFilterCriteriaInput(BookFilterCriteriaInput input)
     {
-        InputGuard.EnsureNotBlank(input.Title, nameof(input.Title));
-        InputGuard.EnsureNotBlank(input.Author, nameof(input.Author));
+        InputGuard.EnsureNotBlankWhenProvided(input.Title, nameof(input.Title));
+        InputGuard.EnsureNotBlankWhenProvided(input.Author, nameof(input.Author));
+        InputGuard.EnsureDefinedEnumValues(input.Genres, nameof(input.Genres));
         InputGuard.EnsureNonNegative(input.MinPrice, nameof(input.MinPrice));
         InputGuard.EnsureNonNegative(input.MaxPrice, nameof(input.MaxPrice));
 
-        InputGuard.EnsureValidRange(
+        InputGuard.EnsureMinLessThanOrEqualToMax(
             input.MinPrice,
             input.MaxPrice,
             nameof(input.MinPrice),
@@ -64,19 +65,19 @@ public sealed record class BookFilterCriteria
         InputGuard.EnsureNonNegative(input.MinStock, nameof(input.MinStock));
         InputGuard.EnsureNonNegative(input.MaxStock, nameof(input.MaxStock));
 
-        InputGuard.EnsureValidRange(
+        InputGuard.EnsureMinLessThanOrEqualToMax(
             input.MinStock,
             input.MaxStock,
             nameof(input.MinStock),
             nameof(input.MaxStock));
 
-        InputGuard.EnsureValidRange(
+        InputGuard.EnsureMinLessThanOrEqualToMax(
             input.CreatedAfter,
             input.CreatedBefore,
             nameof(input.CreatedAfter),
             nameof(input.CreatedBefore));
 
-        InputGuard.EnsureValidRange(
+        InputGuard.EnsureMinLessThanOrEqualToMax(
             input.UpdatedAfter,
             input.UpdatedBefore,
             nameof(input.UpdatedAfter),

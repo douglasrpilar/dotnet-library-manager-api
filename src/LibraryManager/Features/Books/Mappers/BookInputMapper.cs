@@ -5,9 +5,9 @@ namespace LibraryManager.Features.Books.Mappers;
 
 public static class BookInputMapper
 {
-    public static BookCreateInput ToCreateInput(BookCreateRequest body)
+    public static BookFullInput ToFullInput(BookFullRequest body)
     {
-        return new BookCreateInput
+        return new BookFullInput
         {
             Author = body.Author,
             Title = body.Title,
@@ -17,21 +17,9 @@ public static class BookInputMapper
         };
     }
 
-    public static BookUpdateInput ToUpdateInput(BookUpdateRequest body)
+    public static BookPartialInput ToPartialInput(BookPartialRequest body)
     {
-        return new BookUpdateInput
-        {
-            Author = body.Author,
-            Title = body.Title,
-            Genre = body.Genre,
-            Price = body.Price,
-            Stock = body.Stock
-        };
-    }
-
-    public static BookPatchInput ToPatchInput(BookPatchRequest body)
-    {
-        return new BookPatchInput
+        return new BookPartialInput
         {
             Author = body.Author,
             Title = body.Title,

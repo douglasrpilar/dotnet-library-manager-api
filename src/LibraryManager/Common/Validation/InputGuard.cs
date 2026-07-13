@@ -6,7 +6,7 @@ namespace LibraryManager.Common.Validation;
 
 public static class InputGuard
 {
-    public static void EnsureNotBlank(string? value, string paramName)
+    public static void EnsureNotBlankWhenProvided(string? value, string paramName)
     {
         if (value?.Trim() is { Length: 0 })
         {
@@ -34,31 +34,31 @@ public static class InputGuard
         EnsureNonNegative(value.Value, paramName);
     }
 
-    public static void EnsureWithinRange<T>(T value, T minValue, T maxValue, string paramName)
+    public static void EnsureNumberWithinRange<T>(T number, T minValue, T maxValue, string paramName)
         where T : struct, INumber<T>
     {
-        if (value < minValue || value > maxValue)
+        if (number < minValue || number > maxValue)
         {
             throw new InvalidInputException($"{paramName} must be between {minValue} and {maxValue}.");
         }
     }
 
-    public static void EnsureWithinRange(string value, int minLength, int maxLength, string paramName)
+    public static void EnsureTextLengthWithinRange(string text, int minLength, int maxLength, string paramName)
     {
-        if (value.Length < minLength || value.Length > maxLength)
+        if (text.Length < minLength || text.Length > maxLength)
         {
             throw new InvalidInputException($"{paramName} length must be between {minLength} and {maxLength} characters.");
         }
     }
 
-    public static void EnsureValidRange<TValue>(
-        TValue? minValue,
-        TValue? maxValue,
+    public static void EnsureMinLessThanOrEqualToMax<T>(
+        T? minValue,
+        T? maxValue,
         string minParamName,
         string maxParamName)
-        where TValue : struct, IComparable<TValue>
+        where T : struct, IComparable<T>
     {
-        if (minValue is not TValue min || maxValue is not TValue max)
+        if (minValue is not T min || maxValue is not T max)
         {
             return;
         }
@@ -66,6 +66,40 @@ public static class InputGuard
         if (min.CompareTo(max) > 0)
         {
             throw new InvalidInputException($"{minParamName} cannot be greater than {maxParamName}.");
+        }
+    }
+
+    public static void EnsureDefinedEnumValue<TEnum>(TEnum value, string paramName)
+        where TEnum : struct, Enum
+    {
+        if (!Enum.IsDefined(value))
+        {
+            throw new InvalidInputException($"{paramName} must be a valid {typeof(TEnum).Name} value.");
+        }
+    }
+
+    public static void EnsureDefinedEnumValue<TEnum>(TEnum? value, string paramName)
+        where TEnum : struct, Enum
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        EnsureDefinedEnumValue(value.Value, paramName);
+    }
+
+    public static void EnsureDefinedEnumValues<TEnum>(TEnum[]? values, string paramName)
+        where TEnum : struct, Enum
+    {
+        if (values is null)
+        {
+            return;
+        }
+
+        foreach (TEnum value in values)
+        {
+            EnsureDefinedEnumValue(value, paramName);
         }
     }
 }

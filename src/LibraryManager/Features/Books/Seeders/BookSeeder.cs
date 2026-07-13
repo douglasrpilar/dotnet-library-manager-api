@@ -1,5 +1,5 @@
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using Bogus;
 using LibraryManager.Features.Books.Models;
 
@@ -9,18 +9,34 @@ public static class BookSeeder
 {
     public static List<Book> Generate(int quantity)
     {
-        var faker = new Faker();
+        if (quantity < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(quantity), "Quantity cannot be negative.");
+        }
 
-        return Enumerable
-            .Range(0, quantity)
-            .Select(_ => Book.Create(new BookCreateInput
+        var faker = new Faker();
+        var books = new List<Book>(capacity: quantity);
+        var uniquenessKeys = new HashSet<BookUniquenessKey>();
+
+        while (books.Count < quantity)
+        {
+            var input = new BookFullInput
             {
                 Title = faker.Commerce.ProductName(),
                 Author = faker.Name.FullName(),
                 Genre = faker.PickRandom<BookGenre>(),
-                Price = faker.Random.Decimal(19.90m, 299.90m),
+                Price = faker.Random.Decimal(0, 1000.0m),
                 Stock = faker.Random.Int(0, 500)
-            }))
-            .ToList();
+            };
+
+            BookFullWriteInput writeInput = BookFullWriteInput.Create(input);
+
+            if (uniquenessKeys.Add(writeInput.UniquenessKey))
+            {
+                books.Add(Book.Create(writeInput));
+            }
+        }
+
+        return books;
     }
 }

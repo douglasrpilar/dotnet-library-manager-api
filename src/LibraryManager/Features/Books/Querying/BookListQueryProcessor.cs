@@ -12,7 +12,7 @@ namespace LibraryManager.Features.Books.Querying;
 public class BookListQueryProcessor
 {
     public BookListQueryResult Process(
-        IEnumerable<Book> books,
+        IEnumerable<BookSnapshot> books,
         BookListCriteria criteria)
     {
         if (criteria.Filter is not null)
@@ -32,7 +32,9 @@ public class BookListQueryProcessor
         return new BookListQueryResult(books.ToList(), totalItems);
     }
 
-    private static IEnumerable<Book> ApplyFilterCriteria(IEnumerable<Book> books, BookFilterCriteria filter)
+    private static IEnumerable<BookSnapshot> ApplyFilterCriteria(
+        IEnumerable<BookSnapshot> books,
+        BookFilterCriteria filter)
     {
         if (filter.Author?.Trim() is { Length: > 0 } author)
         {
@@ -94,22 +96,26 @@ public class BookListQueryProcessor
         return books;
     }
 
-    private static IEnumerable<Book> ApplySortCriteria(IEnumerable<Book> books, BookSortCriteria sort)
+    private static IEnumerable<BookSnapshot> ApplySortCriteria(
+        IEnumerable<BookSnapshot> books,
+        BookSortCriteria sort)
     {
         return sort.Field switch
         {
             BookSortField.Title => OrderByDirection(books, sort.Direction, book => book.Title),
             BookSortField.Author => OrderByDirection(books, sort.Direction, book => book.Author),
-            BookSortField.Genre => OrderByDirection(books, sort.Direction, book => book.Genre),
+            BookSortField.Genre => OrderByDirection(books, sort.Direction, book => book.Genre.ToString()),
             BookSortField.Price => OrderByDirection(books, sort.Direction, book => book.Price),
             BookSortField.Stock => OrderByDirection(books, sort.Direction, book => book.Stock),
             BookSortField.CreatedAt => OrderByDirection(books, sort.Direction, book => book.CreatedAt),
             BookSortField.UpdatedAt => OrderByDirection(books, sort.Direction, book => book.UpdatedAt),
-            _ => books
+            _ => throw new InvalidOperationException($"Unsupported book sort field: {sort.Field}.")
         };
     }
 
-    private static IEnumerable<Book> ApplyPaginationCriteria(IEnumerable<Book> books, PaginationCriteria pagination)
+    private static IEnumerable<BookSnapshot> ApplyPaginationCriteria(
+        IEnumerable<BookSnapshot> books,
+        PaginationCriteria pagination)
     {
         int offset = (pagination.Page - 1) * pagination.PageSize;
 
@@ -118,16 +124,16 @@ public class BookListQueryProcessor
             .Take(pagination.PageSize);
     }
 
-    private static IOrderedEnumerable<Book> OrderByDirection<TKey>(
-        IEnumerable<Book> books,
+    private static IOrderedEnumerable<BookSnapshot> OrderByDirection<TKey>(
+        IEnumerable<BookSnapshot> books,
         SortDirection direction,
-        Func<Book, TKey> keySelector)
+        Func<BookSnapshot, TKey> keySelector)
     {
         return direction switch
         {
             SortDirection.Asc => books.OrderBy(keySelector),
             SortDirection.Desc => books.OrderByDescending(keySelector),
-            _ => books.OrderBy(keySelector)
+            _ => throw new InvalidOperationException($"Unsupported sort direction: {direction}.")
         };
     }
 }

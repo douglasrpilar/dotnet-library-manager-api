@@ -5,7 +5,7 @@ using LibraryManager.Features.Books.Models;
 
 namespace LibraryManager.Features.Books.Dtos.Requests;
 
-public sealed record class BookUpdateRequest
+public sealed record class BookFullRequest
 {
     [Required]
     [StringLength(BookValidationRules.TextMaxLength, MinimumLength = BookValidationRules.TextMinLength)]

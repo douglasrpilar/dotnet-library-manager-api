@@ -5,8 +5,16 @@
 GET {{LibraryManager_HostAddress}}/api/books
 Accept: application/json
 
-### List books with filters, sorting, and pagination
-GET {{LibraryManager_HostAddress}}/api/books?title=clean&genres=Fiction&genres=Technology&minPrice=50&maxPrice=200&sortField=Price&sortDirection=Asc&page=1&pageSize=5
+### List books with text filters
+GET {{LibraryManager_HostAddress}}/api/books?title=clean&author=martin
+Accept: application/json
+
+### List books with genres, ranges, sorting, and pagination
+GET {{LibraryManager_HostAddress}}/api/books?genres=Fiction&genres=Technology&minPrice=50&maxPrice=200&minStock=1&maxStock=50&sortField=Price&sortDirection=Asc&page=1&pageSize=5
+Accept: application/json
+
+### List books with date ranges
+GET {{LibraryManager_HostAddress}}/api/books?createdAfter=2026-01-01T00:00:00Z&createdBefore=2026-12-31T23:59:59Z&updatedAfter=2026-01-01T00:00:00Z&updatedBefore=2026-12-31T23:59:59Z
 Accept: application/json
 
 ### Get book by ID
@@ -45,6 +53,7 @@ Accept: application/json
 Content-Type: application/json
 
 {
+  "title": "Clean Architecture",
   "price": 99.90,
   "stock": 20
 }
@@ -56,3 +65,20 @@ Accept: application/json
 ### Invalid range example
 GET {{LibraryManager_HostAddress}}/api/books?minPrice=200&maxPrice=50
 Accept: application/json
+
+### Invalid pagination example
+GET {{LibraryManager_HostAddress}}/api/books?page=0&pageSize=101
+Accept: application/json
+
+### Invalid full body example
+POST {{LibraryManager_HostAddress}}/api/books
+Accept: application/json
+Content-Type: application/json
+
+{
+  "title": " ",
+  "author": "A",
+  "genre": "Technology",
+  "price": -1,
+  "stock": -1
+}

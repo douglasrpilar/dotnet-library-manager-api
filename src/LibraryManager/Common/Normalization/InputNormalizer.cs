@@ -11,20 +11,20 @@ public static class InputNormalizer
             : null;
     }
 
-    public static T[]? Normalize<T>(T[]? value)
+    public static T[]? Normalize<T>(T[]? values)
         where T : notnull
     {
-        if (value is not { Length: > 0 })
+        if (values is not { Length: > 0 })
         {
             return null;
         }
 
-        var normalizedValue = value
+        var normalizedValues = values
             .Distinct()
             .ToArray();
 
-        return normalizedValue.Length > 0
-            ? normalizedValue
+        return normalizedValues.Length > 0
+            ? normalizedValues
             : null;
     }
 }

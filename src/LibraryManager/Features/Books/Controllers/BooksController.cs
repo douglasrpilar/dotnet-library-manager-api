@@ -16,7 +16,6 @@ namespace LibraryManager.Features.Books.Controllers;
 
 public class BooksController : ApiControllerBase
 {
-
     private readonly BookService _bookService;
 
     public BooksController(BookService bookService)
@@ -41,6 +40,7 @@ public class BooksController : ApiControllerBase
                 result.TotalItems),
             Links = PaginationResponseMapper.ToLinks(
                 Request.Path.Value ?? string.Empty,
+                Request.Query,
                 query.Page,
                 query.PageSize,
                 result.TotalItems),
@@ -49,10 +49,11 @@ public class BooksController : ApiControllerBase
         return Ok(resourceCollection);
     }
 
-    [HttpGet("{id:guid}")]
+    [HttpGet]
+    [Route("{id:guid}")]
     [ProducesResponseType(typeof(ResourceObject<BookAttributesResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult GetById(Guid id)
+    public IActionResult GetById([FromRoute] Guid id)
     {
         var book = _bookService.GetById(id);
 
@@ -70,23 +71,24 @@ public class BooksController : ApiControllerBase
     [ProducesResponseType(typeof(ResourceObject<BookAttributesResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public IActionResult Create([FromBody] BookCreateRequest body)
+    public IActionResult Create([FromBody] BookFullRequest body)
     {
-        var input = BookInputMapper.ToCreateInput(body);
+        var input = BookInputMapper.ToFullInput(body);
         var book = _bookService.Create(input);
         var resource = BookResponseMapper.ToResource(book);
 
-        return Created($"/api/books/{book.Id}", resource);
+        return CreatedAtAction(nameof(GetById), new { id = book.Id }, resource);
     }
 
-    [HttpPut("{id:guid}")]
+    [HttpPut]
+    [Route("{id:guid}")]
     [ProducesResponseType(typeof(ResourceObject<BookAttributesResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public IActionResult UpdateById(Guid id, [FromBody] BookUpdateRequest body)
+    public IActionResult UpdateById([FromRoute] Guid id, [FromBody] BookFullRequest body)
     {
-        var input = BookInputMapper.ToUpdateInput(body);
+        var input = BookInputMapper.ToFullInput(body);
         var book = _bookService.UpdateById(id, input);
 
         if (book is null)
@@ -99,15 +101,16 @@ public class BooksController : ApiControllerBase
         return Ok(resource);
     }
 
-    [HttpPatch("{id:guid}")]
+    [HttpPatch]
+    [Route("{id:guid}")]
     [ProducesResponseType(typeof(ResourceObject<BookAttributesResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public IActionResult PatchById(Guid id, [FromBody] BookPatchRequest body)
+    public IActionResult PatchById([FromRoute] Guid id, [FromBody] BookPartialRequest body)
     {
-        var input = BookInputMapper.ToPatchInput(body);
-        var book = _bookService.PatchById(id, input);
+        var input = BookInputMapper.ToPartialInput(body);
+        var book = _bookService.UpdatePartiallyById(id, input);
 
         if (book is null)
         {
@@ -119,10 +122,11 @@ public class BooksController : ApiControllerBase
         return Ok(resource);
     }
 
-    [HttpDelete("{id:guid}")]
+    [HttpDelete]
+    [Route("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult Delete(Guid id)
+    public IActionResult DeleteById([FromRoute] Guid id)
     {
         if (!_bookService.DeleteById(id))
         {

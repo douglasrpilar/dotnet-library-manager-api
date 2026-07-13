@@ -1,6 +1,6 @@
 namespace LibraryManager.Features.Books.Models;
 
-public sealed record class BookCreateInput
+public sealed record class BookFullInput
 {
     public required string Title { get; init; }
     public required string Author { get; init; }

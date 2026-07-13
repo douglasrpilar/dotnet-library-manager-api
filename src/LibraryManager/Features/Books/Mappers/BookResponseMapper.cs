@@ -6,7 +6,7 @@ namespace LibraryManager.Features.Books.Mappers;
 
 public static class BookResponseMapper
 {
-    public static ResourceObject<BookAttributesResponse> ToResource(Book book)
+    public static ResourceObject<BookAttributesResponse> ToResource(BookSnapshot book)
     {
         return new ResourceObject<BookAttributesResponse>
         {

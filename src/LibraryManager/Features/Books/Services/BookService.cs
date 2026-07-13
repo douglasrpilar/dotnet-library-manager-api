@@ -26,73 +26,64 @@ public class BookService
         return _bookListQueryProcessor.Process(books, criteria);
     }
 
-    public Book? GetById(Guid id) => _bookRepository.GetById(id);
+    public BookSnapshot? GetById(Guid id) => _bookRepository.GetById(id);
 
-    public Book Create(BookCreateInput input)
+    public BookSnapshot Create(BookFullInput input)
     {
-        EnsureBookIsUnique(input.Title, input.Author);
+        BookFullWriteInput writeInput = BookFullWriteInput.Create(input);
+        Book book = Book.Create(writeInput);
 
-        Book book = Book.Create(input);
-        _bookRepository.Add(book);
+        BookWriteResult result = _bookRepository.AddIfNoConflict(
+            book,
+            writeInput.UniquenessKey,
+            (existingBook, key) => existingBook.MatchesUniquenessKey(key));
 
-        return book;
+        return ResolveWriteResult(result)
+            ?? throw new InvalidOperationException("Book creation did not return a snapshot.");
     }
 
-    public Book? UpdateById(Guid id, BookUpdateInput input)
+    public BookSnapshot? UpdateById(Guid id, BookFullInput input)
     {
-        var book = _bookRepository.GetById(id);
+        BookFullWriteInput writeInput = BookFullWriteInput.Create(input);
 
-        if (book is null)
-        {
-            return null;
-        }
+        BookWriteResult result = _bookRepository.UpdateByIdIfNoConflict(
+            id,
+            _ => writeInput.UniquenessKey,
+            (existingBook, key) => existingBook.MatchesUniquenessKey(key),
+            book => book.Update(writeInput));
 
-        EnsureBookIsUnique(input.Title, input.Author, id);
-
-        book.Update(input);
-
-        return book;
+        return ResolveWriteResult(result);
     }
 
-    public Book? PatchById(Guid id, BookPatchInput input)
+    public BookSnapshot? UpdatePartiallyById(Guid id, BookPartialInput input)
     {
-        var book = _bookRepository.GetById(id);
+        BookPartialWriteInput writeInput = BookPartialWriteInput.Create(input);
 
-        if (book is null)
-        {
-            return null;
-        }
+        BookWriteResult result = _bookRepository.UpdateByIdIfNoConflict(
+            id,
+            book => book.GetUniquenessKey(writeInput),
+            (existingBook, key) => existingBook.MatchesUniquenessKey(key),
+            book => book.UpdatePartially(writeInput));
 
-        string title = input.Title ?? book.Title;
-        string author = input.Author ?? book.Author;
-
-        EnsureBookIsUnique(title, author, id);
-
-        book.ApplyPatch(input);
-
-        return book;
+        return ResolveWriteResult(result);
     }
 
     public bool DeleteById(Guid id)
     {
-        var book = _bookRepository.GetById(id);
-
-        if (book is null)
-        {
-            return false;
-        }
-
-        _bookRepository.Delete(book);
-
-        return true;
+        return _bookRepository.DeleteById(id);
     }
 
-    private void EnsureBookIsUnique(string title, string author, Guid? id = null)
+    private static BookSnapshot? ResolveWriteResult(BookWriteResult result)
     {
-        if (_bookRepository.ExistsByTitleAndAuthor(title, author, id))
+        return result switch
         {
-            throw new ResourceConflictException(
-                $"A book with title '{title}' and author '{author}' already exists.");
-        }
+            BookWriteResult.SucceededResult succeeded => succeeded.Snapshot,
+            BookWriteResult.NotFoundResult => null,
+            BookWriteResult.ConflictResult conflict =>
+                throw new ResourceConflictException(
+                    $"A book with title '{conflict.ConflictKey.Title}' and author '{conflict.ConflictKey.Author}' already exists."),
+            _ => throw new InvalidOperationException(
+                $"Unsupported book write result: {result.GetType().Name}.")
+        };
     }
 }
